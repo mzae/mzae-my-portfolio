@@ -34,3 +34,30 @@ pre{background:var(--panel);border:1px solid var(--line);border-radius:8px;paddi
 code{font-family:Consolas,"Courier New",monospace;background:var(--panel);padding:1px 5px;border-radius:4px;font-size:.9em}pre code{background:none;padding:0}
 .verdict{border-left:3px solid var(--accent);background:var(--panel);padding:14px 18px;border-radius:0 8px 8px 0;margin-top:28px}
 .lab h2{margin-top:32px}.lab li{margin-bottom:6px}
+
+/* Repair Lab pages: carried over from the old portfolio */
+.lab .lede,.lab .lead{color:var(--muted);max-width:68ch}
+.lab-meta{display:flex;flex-wrap:wrap;gap:.6rem;margin:18px 0 28px}
+.badge{background:var(--panel);border:1px solid var(--line);color:var(--muted);padding:.3rem .75rem;border-radius:999px;font-size:.8rem}
+.badge.accent{color:var(--accent);border-color:var(--accent)}
+.section-block{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:1.5rem;margin-bottom:1.25rem}
+.lab .section-block h2{font-size:1.2rem;margin:0 0 .75rem;color:var(--text)}
+.section-block p,.section-block li{color:var(--muted);font-size:.95rem}
+.section-block ul{padding-left:1.25rem;margin:.75rem 0 0}.section-block li{margin-bottom:.4rem}
+.section-block p{margin:0 0 .75rem}.section-block p:last-child{margin-bottom:0}
+.section-block strong{color:var(--text)}
+.lab pre{background:#0a0e14;color:#d6deeb;border:1px solid var(--line);border-radius:8px;padding:1rem;overflow-x:auto;font-size:.85rem;line-height:1.5;margin:.75rem 0}
+.lab pre code{background:none;padding:0;color:inherit}
+code.inline{background:rgba(76,201,240,.12);color:var(--accent);padding:.1rem .4rem;border-radius:4px;font-size:.85em}
+.lab table{margin-top:.75rem;font-size:.9rem}
+.lab th,.lab td{padding:.6rem .75rem}
+.lab th{font-weight:600}
+.lab .tag{display:inline-block;font-size:.75rem;padding:.15rem .5rem;border-radius:4px;font-weight:600;color:inherit;border:0;margin:0}
+.tag.trigger{background:rgba(240,82,82,.15);color:#f85149}
+.tag.config{background:rgba(210,153,34,.15);color:#d29922}
+.tag.state{background:rgba(63,185,80,.15);color:#3fb950}
+.tag.data{background:rgba(88,166,255,.15);color:#58a6ff}
+.tag.expr{background:rgba(188,140,255,.15);color:#bc8cff}
+.lab .verdict{border-left:3px solid var(--accent);padding:1rem 1.25rem;background:rgba(76,201,240,.06);border-radius:0 8px 8px 0;margin-top:1.5rem}
+.lab .verdict p{color:var(--text);font-size:1rem;margin:0}
+.lab .back{margin-top:2.5rem}
