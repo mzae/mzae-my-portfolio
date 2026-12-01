@@ -1,10 +1,65 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SQL injection fundamentals | Daniel Wanjama</title><meta name="description" content="How SQL injection works and how to detect it.">
-<meta property="og:title" content="SQL injection fundamentals | Daniel Wanjama"><meta property="og:description" content="How SQL injection works and how to detect it."><meta property="og:type" content="website">
+<title>SQL Injection Fundamentals | Daniel Wanjama</title><meta name="description" content="From a single quote to full data extraction: error-based, UNION, boolean blind and time-based SQL injection worked through four lab levels, plus the defences that stop each one.">
+<meta property="og:title" content="SQL Injection Fundamentals | Daniel Wanjama"><meta property="og:description" content="From a single quote to full data extraction: error-based, UNION, boolean blind and time-based SQL injection worked through four lab levels, plus the defences that stop each one."><meta property="og:type" content="website">
 <link rel="stylesheet" href="../../assets/css/style.css"></head><body>
 <header><div class="wrap"><nav aria-label="Main"><a class="brand" href="../../index.html">Daniel Wanjama</a>
 <ul><li><a href="../../labs/" aria-current=page>Labs</a></li><li><a href="../../cloud/">Cloud</a></li><li><a href="../../automation/">Automation</a></li><li><a href="../../writeups/">Write-ups</a></li><li><a href="../../resume/">Resume</a></li><li><button class="btn" id="theme" type="button" aria-label="Toggle light or dark theme">Theme</button></li></ul></nav></div></header>
-<main><section><div class="wrap"><p class="crumbs"><a href="../index.html">Labs</a> / <a href="index.html">Web security</a></p><h1>SQL injection fundamentals</h1><p class="lede">How SQL injection works and how to detect it.</p><dl class="meta"><dt>Area</dt><dd><a href="index.html">Web security</a></dd><dt>Platform</dt><dd>Hack The Box</dd><dt>Status</dt><dd>Draft</dd></dl><h2 style="margin-top:28px">Goal</h2><div class="card todo"><span class="tag">To add</span><p>What you set out to learn or investigate.</p></div><h2 style="margin-top:28px">Tools</h2><div class="card todo"><span class="tag">To add</span><p>Tools and commands you used.</p></div><h2 style="margin-top:28px">What I did</h2><div class="card todo"><span class="tag">To add</span><p>The steps you took, in your own words.</p></div><h2 style="margin-top:28px">Key findings</h2><div class="card todo"><span class="tag">To add</span><p>What you found, without flags or answers.</p></div><h2 style="margin-top:28px">What I learned</h2><div class="card todo"><span class="tag">To add</span><p>Two or three sentences.</p></div><h2 style="margin-top:28px">Evidence</h2><div class="card todo"><span class="tag">To add</span><p>Screenshots saved in assets/img, with captions.</p></div></div></section></main>
+<main><section class="lab"><div class="wrap"><p class="crumbs"><a href="../index.html">Labs</a> / <a href="index.html">Web Security</a> / SQL Injection</p><h1>SQL Injection Fundamentals</h1><p class="lead">From a single quote to full data extraction: error-based, UNION, boolean blind and time-based SQL injection worked through four lab levels, plus the defences that stop each one.</p><div class="lab-meta"><span class="badge accent">Web Security</span><span class="badge">SQL Injection</span><span class="badge">UNION-based</span><span class="badge">Blind SQLi</span><span class="badge">information_schema</span><span class="badge">TryHackMe</span><span class="badge">CyberShujaa Assignment</span></div>
+
+<div class="section-block"><h2>🎯 The Objective</h2><p>SQL injection happens when user input is treated as part of a database query instead of as data. A visitor who controls that input can change what the query means: log in without a password, read tables they should never see, or pull data out one character at a time. This lab works through each injection type in a training environment, from the easiest to detect to the hardest.</p><ul><li>Confirm that a parameter is injectable, and identify which type of injection it allows.</li><li>Enumerate a database's structure (database, tables, columns) and extract data.</li><li>Extract data when the application shows no output, using true/false behaviour and response timing.</li><li>Match each technique to the defence that stops it.</li></ul><p style="margin-top:.75rem"><strong>Platform:</strong> <code class="inline">TryHackMe SQL Injection module</code> · <strong>Database:</strong> <code class="inline">MySQL</code></p></div>
+
+<div class="section-block"><h2>🔍 My Workflow</h2><p>Each level followed the same path, and what changed was how the application let me see the result.</p><ul><li><strong>Confirm:</strong> send a single quote or a tautology and compare the response with a normal request.</li><li><strong>Count columns:</strong> add <code class="inline">UNION SELECT 1</code>, then <code class="inline">1,2</code>, then <code class="inline">1,2,3</code> until the query stops failing.</li><li><strong>Make my output visible:</strong> force the original query to return nothing so the <code class="inline">UNION</code> row is the one displayed.</li><li><strong>Enumerate:</strong> read the database name, then tables, then columns from <code class="inline">information_schema</code>.</li><li><strong>Extract:</strong> pull the data, directly when output is visible and character by character when it is not.</li></ul><p><strong>Golden rule:</strong> Confirm by hand first and change one thing at a time. Each payload should answer one question.</p></div>
+
+<div class="section-block"><h2>🧰 Injection Types</h2><div style="overflow-x:auto"><table><thead><tr><th>Type</th><th>How the data comes back</th><th>The signal I read</th></tr></thead><tbody>
+<tr><td>In-band: error-based</td><td>Database errors shown on the page</td><td>An error message after a stray quote</td></tr>
+<tr><td>In-band: UNION-based</td><td>Injected rows displayed in the normal page output</td><td>My values appearing in the page</td></tr>
+<tr><td>Blind: boolean</td><td>No output, only a true/false difference</td><td>A response that flips, such as a "taken" or "not taken" message</td></tr>
+<tr><td>Blind: time-based</td><td>No visible difference at all</td><td>A deliberate delay from <code class="inline">SLEEP()</code> when the condition is true</td></tr>
+<tr><td>Out-of-band</td><td>Data sent through another channel</td><td>Covered as a concept: a database that can make outbound calls, for example over DNS, can leak data that way</td></tr>
+</tbody></table></div></div>
+
+<div class="section-block"><h2>🧪 Level by Level</h2><div style="overflow-x:auto"><table><thead><tr><th>Level</th><th>Technique</th><th>What I did</th></tr></thead><tbody>
+<tr><td>One</td><td>Error-based and UNION</td><td>Triggered an error with a quote, counted columns with <code class="inline">UNION SELECT</code>, forced the first query empty with <code class="inline">id=0</code>, then read the database, table and column names from <code class="inline">information_schema</code> and extracted the stored records.</td></tr>
+<tr><td>Two</td><td>Blind, authentication bypass</td><td>Put a tautology in the password field so the <code class="inline">WHERE</code> clause was always true. The login succeeded without valid credentials.</td></tr>
+<tr><td>Three</td><td>Boolean blind</td><td>Counted columns until the "taken" response flipped to true. Then used <code class="inline">LIKE</code> with growing prefixes to recover the database name, table names, column names and values one character at a time.</td></tr>
+<tr><td>Four</td><td>Time-based blind</td><td>Found the column count by watching for the delay from <code class="inline">SLEEP(5)</code>, then repeated the same prefix technique with the delay as the true/false signal.</td></tr>
+</tbody></table></div><p style="margin-top:.75rem">The column count was not the same in Level Three and Level Four, so the count has to be rediscovered for each query instead of assumed.</p></div>
+
+<div class="section-block"><h2>💻 Payload Patterns</h2><p>The patterns I used, with placeholders in capitals. Values from the lab itself, such as credentials and flags, are left out on purpose.</p>
+<p><strong>Confirm injection</strong></p>
+<pre><code>1 or 1=1-- -
+1' or '1'='1'-- -
+https://TARGET/article?id=1'</code></pre>
+<p><strong>Count columns, then force my row to display</strong></p>
+<pre><code>1 UNION SELECT 1
+1 UNION SELECT 1,2
+1 UNION SELECT 1,2,3
+0 UNION SELECT 1,2,3</code></pre>
+<p><strong>Enumerate the schema</strong></p>
+<pre><code>0 UNION SELECT 1,2,database()
+0 UNION SELECT 1,2,group_concat(table_name) FROM information_schema.tables WHERE table_schema='DB_NAME'
+0 UNION SELECT 1,2,group_concat(column_name) FROM information_schema.columns WHERE table_name='TABLE_NAME'</code></pre>
+<p><strong>Authentication bypass (password field)</strong></p>
+<pre><code>' OR 1=1;--</code></pre>
+<p><strong>Boolean blind: build a value one prefix at a time</strong></p>
+<pre><code>admin123' UNION SELECT 1,2,3 WHERE database() LIKE 'a%';--
+admin123' UNION SELECT 1,2,3 FROM users WHERE username LIKE 'a%';--</code></pre>
+<p><strong>Time-based blind: the delay is the answer</strong></p>
+<pre><code>admin123' UNION SELECT SLEEP(5),2 WHERE database() LIKE 'a%';--</code></pre></div>
+
+<!-- ADD YOUR SCREENSHOTS HERE, THEN REMOVE THE COMMENT MARKERS.
+     Save images in assets/img/ and blur any flags, credentials and IP addresses.
+
+<div class="section-block"><h2>📸 Evidence</h2>
+<figure><img src="../../assets/img/sqli-union-column-count.png" alt="UNION SELECT column counting"><figcaption>Counting columns with UNION SELECT until the error disappears.</figcaption></figure>
+</div>
+-->
+
+<div class="section-block"><h2>📚 Concepts I Took Away</h2><ul><li><strong>The vulnerability is mixing code and data.</strong> Every technique here is a different way of getting input interpreted as part of the query.</li><li><strong>No visible output does not mean no vulnerability.</strong> Blind injection extracts the same data through a true/false difference or a time delay, only slower.</li><li><strong>Make the original query return nothing.</strong> <code class="inline">id=0</code> stops the legitimate row from taking the output slot, so the <code class="inline">UNION</code> row shows.</li><li><strong><code class="inline">information_schema</code> is the map.</strong> It lets an attacker move from knowing nothing to knowing every table and column.</li><li><strong>Manual first, tools second.</strong> Confirm and classify an injection by hand, then use a tool such as <code class="inline">sqlmap</code> to speed up enumeration, on authorised targets only.</li></ul></div>
+
+<div class="section-block"><h2>🛡️ Defences That Stop Each Technique</h2><ul><li><strong>Prepared statements (parameterised queries):</strong> keep the SQL structure fixed and bind input as data. This is the primary fix and it stops all four types.</li><li><strong>Input validation with allow lists:</strong> accept only expected types and formats, for example a numeric <code class="inline">id</code>.</li><li><strong>Escaping user input:</strong> helps, but is weaker than parameterisation and easy to get wrong.</li><li><strong>Least-privilege database accounts:</strong> limit what a successful injection can read, and keep the application account away from <code class="inline">information_schema</code> where possible.</li><li><strong>Suppress detailed errors in production:</strong> this removes the signal error-based injection depends on.</li><li><strong>Block outbound calls from database servers:</strong> this closes the out-of-band channel. A web application firewall adds another layer but does not replace secure code.</li></ul></div>
+
+<div class="verdict"><p><strong>Outcome:</strong> Worked through four levels of SQL injection, from error-based and UNION enumeration to boolean and time-based blind extraction, and documented the payload patterns, the signal behind each technique and the defences that stop them.</p></div><div class="back"><a class="btn" href="index.html">← Back to Web Security</a></div></div></section></main>
 <footer><div class="wrap">Daniel Wanjama, Nairobi, Kenya</div></footer>
 <script src="../../assets/js/main.js"></script></body></html>
