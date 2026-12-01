@@ -1,10 +1,71 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Attacking web applications with Ffuf | Daniel Wanjama</title><meta name="description" content="Directory, parameter and virtual host fuzzing with ffuf.">
-<meta property="og:title" content="Attacking web applications with Ffuf | Daniel Wanjama"><meta property="og:description" content="Directory, parameter and virtual host fuzzing with ffuf."><meta property="og:type" content="website">
+<title>Fuzzing Web Applications with ffuf | Daniel Wanjama</title><meta name="description" content="Finding hidden directories, files, parameters and virtual hosts with ffuf, then filtering wildcard noise down to results worth verifying. Hack The Box Academy module, documented as a repeatable workflow.">
+<meta property="og:title" content="Fuzzing Web Applications with ffuf | Daniel Wanjama"><meta property="og:description" content="Finding hidden directories, files, parameters and virtual hosts with ffuf, then filtering wildcard noise down to results worth verifying. Hack The Box Academy module, documented as a repeatable workflow."><meta property="og:type" content="website">
 <link rel="stylesheet" href="../../assets/css/style.css"></head><body>
 <header><div class="wrap"><nav aria-label="Main"><a class="brand" href="../../index.html">Daniel Wanjama</a>
 <ul><li><a href="../../labs/" aria-current=page>Labs</a></li><li><a href="../../cloud/">Cloud</a></li><li><a href="../../automation/">Automation</a></li><li><a href="../../writeups/">Write-ups</a></li><li><a href="../../resume/">Resume</a></li><li><button class="btn" id="theme" type="button" aria-label="Toggle light or dark theme">Theme</button></li></ul></nav></div></header>
-<main><section><div class="wrap"><p class="crumbs"><a href="../index.html">Labs</a> / <a href="index.html">Web security</a></p><h1>Attacking web applications with Ffuf</h1><p class="lede">Directory, parameter and virtual host fuzzing with ffuf.</p><dl class="meta"><dt>Area</dt><dd><a href="index.html">Web security</a></dd><dt>Platform</dt><dd>Hack The Box</dd><dt>Status</dt><dd>Needs your results</dd></dl><h2 style="margin-top:28px">Goal</h2><div class="card todo"><span class="tag">To add</span><p>What you set out to learn or investigate.</p></div><h2 style="margin-top:28px">Tools</h2><div class="card todo"><span class="tag">To add</span><p>Tools and commands you used.</p></div><h2 style="margin-top:28px">What I did</h2><div class="card todo"><span class="tag">To add</span><p>The steps you took, in your own words.</p></div><h2 style="margin-top:28px">Key findings</h2><div class="card todo"><span class="tag">To add</span><p>What you found, without flags or answers.</p></div><h2 style="margin-top:28px">What I learned</h2><div class="card todo"><span class="tag">To add</span><p>Two or three sentences.</p></div><h2 style="margin-top:28px">Evidence</h2><div class="card todo"><span class="tag">To add</span><p>Screenshots saved in assets/img, with captions.</p></div></div></section></main>
+<main><section class="lab"><div class="wrap"><p class="crumbs"><a href="../index.html">Labs</a> / <a href="index.html">Web Security</a> / ffuf</p><h1>Fuzzing Web Applications with ffuf</h1><p class="lead">Finding hidden directories, files, parameters and virtual hosts with ffuf, then filtering wildcard noise down to results worth verifying. A Hack The Box Academy module, documented as a repeatable workflow.</p><div class="lab-meta"><span class="badge accent">Web Security</span><span class="badge">ffuf</span><span class="badge">SecLists</span><span class="badge">Burp Suite</span><span class="badge">Enumeration</span><span class="badge">Kali Linux</span><span class="badge">CyberShujaa · Assignment 2</span></div>
+
+<div class="section-block"><h2>🎯 The Objective</h2><p>A web server only shows the pages it links to. Admin panels, backup files, forgotten subdomains and undocumented parameters usually sit outside those links, and an attacker finds them by guessing at scale. This lab covers that guessing: automated fuzzing of a web target to enumerate what is hidden, and the filtering needed to tell real findings from noise.</p><ul><li>Discover hidden directories and files, including common extensions such as <code class="inline">.php</code>, <code class="inline">.html</code> and <code class="inline">.bak</code>.</li><li>Discover virtual hosts and subdomains, with and without working DNS.</li><li>Discover GET and POST parameters that change application behaviour.</li><li>Filter by status code, response size and line count so wildcard responses do not bury the results.</li></ul><p style="margin-top:.75rem"><strong>Platform:</strong> <code class="inline">Hack The Box Academy</code> · <strong>Tooling:</strong> <code class="inline">ffuf + SecLists + Burp Suite</code></p></div>
+
+<div class="section-block"><h2>🔍 My Workflow</h2><p>Every fuzzing run followed the same five steps: baseline, targeted fuzz, filter, verify, document.</p><ul><li><strong>Baseline:</strong> request a page that cannot exist and record the status, size and word count of the answer. This is the fingerprint of "nothing here" that every later filter depends on.</li><li><strong>Targeted fuzz:</strong> pick the wordlist and the position of the <code class="inline">FUZZ</code> keyword for what is being hunted (path, extension, Host header, parameter name or value).</li><li><strong>Filter:</strong> remove everything that matches the baseline so only unusual responses remain.</li><li><strong>Verify:</strong> open each hit manually in the browser or with <code class="inline">curl</code> or Burp. A fuzzer result is a lead, not a finding.</li><li><strong>Document:</strong> export with <code class="inline">-o</code> and <code class="inline">-of json</code> or <code class="inline">csv</code> so the evidence can go straight into a report.</li></ul><p><strong>Golden rule:</strong> Measure normal before you hunt for abnormal. Without a baseline, filter values are guesses.</p></div>
+
+<div class="section-block"><h2>🧰 Techniques Practised</h2><div style="overflow-x:auto"><table><thead><tr><th>Technique</th><th>Where <code class="inline">FUZZ</code> goes</th><th>What it finds</th><th>Key flags</th></tr></thead><tbody>
+<tr><td>Directory discovery</td><td>URL path</td><td>Hidden folders and pages</td><td><code class="inline">-mc</code>, <code class="inline">-t</code></td></tr>
+<tr><td>Extension fuzzing</td><td>Path plus extension list</td><td>Files such as backups and old scripts</td><td><code class="inline">-e .php,.html,.bak</code></td></tr>
+<tr><td>Recursive fuzzing</td><td>Path, repeated inside each hit</td><td>Content nested in discovered folders</td><td><code class="inline">-recursion -recursion-depth 2</code></td></tr>
+<tr><td>Virtual host fuzzing</td><td>Host header</td><td>Vhosts served from one IP, no DNS needed</td><td><code class="inline">-H "Host: FUZZ.domain"</code>, <code class="inline">-fs</code></td></tr>
+<tr><td>Subdomain fuzzing</td><td>Hostname in the URL</td><td>Subdomains that resolve</td><td><code class="inline">-u http://FUZZ.domain/</code></td></tr>
+<tr><td>Parameter fuzzing (GET)</td><td>Query parameter name or value</td><td>Parameters that change the response</td><td><code class="inline">-fs</code>, <code class="inline">-mc</code></td></tr>
+<tr><td>Parameter fuzzing (POST)</td><td>Request body value</td><td>Behaviour changes in forms and logins</td><td><code class="inline">-X POST -d</code>, <code class="inline">-H</code></td></tr>
+</tbody></table></div></div>
+
+<div class="section-block"><h2>🧪 Commands</h2><p>Baseline first, then the fuzz runs. Placeholders such as <code class="inline">TARGET_IP</code> stand for the lab address.</p>
+<p><strong>1. Baseline a page that does not exist</strong></p>
+<pre><code>curl -s -D - http://TARGET_IP/nonexistent-page -o /tmp/baseline.html
+wc -c /tmp/baseline.html</code></pre>
+<p><strong>2. Directories, then extensions</strong></p>
+<pre><code>ffuf -w /usr/share/wordlists/dirb/common.txt \
+  -u http://TARGET_IP/FUZZ -t 40 -mc 200,301,302 \
+  -o ffuf_dirs.json -of json
+
+ffuf -w /usr/share/wordlists/dirbuster/directory-list-2.3-small.txt \
+  -u http://TARGET_IP/FUZZ -e .php,.html,.bak -t 50 -mc 200,301,302</code></pre>
+<p><strong>3. Virtual hosts through the Host header, with the wildcard size filtered out</strong></p>
+<pre><code>ffuf -w vhosts.txt -u http://TARGET_IP/ \
+  -H "Host: FUZZ.TARGET_DOMAIN" -mc 200 -fs BASELINE_SIZE</code></pre>
+<p><strong>4. Parameters and POST bodies</strong></p>
+<pre><code>ffuf -w params.txt -u "http://TARGET_IP/page?param=FUZZ" -t 40 -mc 200,302 -fs BASELINE_SIZE
+
+ffuf -w payloads.txt -u http://TARGET_IP/login -X POST \
+  -d "username=admin&amp;password=FUZZ" \
+  -H "Content-Type: application/x-www-form-urlencoded" -t 40 -mc 200,302</code></pre></div>
+
+<div class="section-block"><h2>🎚️ Cutting Through the Noise</h2><div style="overflow-x:auto"><table><thead><tr><th>#</th><th>Problem</th><th>Cause</th><th>Fix</th></tr></thead><tbody>
+<tr><td>1</td><td>Thousands of identical hits</td><td>The server answers every path with the same page (wildcard or catch-all)</td><td>Measure the baseline size, then filter it with <code class="inline">-fs</code></td></tr>
+<tr><td>2</td><td>Results that are real status codes but junk content</td><td>Matching on status code alone</td><td>Combine <code class="inline">-mc</code> with <code class="inline">-fc</code>, and check size and line count with <code class="inline">-fs</code> and <code class="inline">-fl</code></td></tr>
+<tr><td>3</td><td>Vhost scan returns every name as valid</td><td>All hostnames land on the same default site</td><td>Fuzz the Host header and keep only responses whose size differs from the default</td></tr>
+<tr><td>4</td><td>Scan never finishes</td><td>Recursion follows every directory it finds</td><td>Cap it with <code class="inline">-recursion-depth</code></td></tr>
+<tr><td>5</td><td>Errors or dropped responses at high speed</td><td>Too many threads, or server rate limiting</td><td>Lower <code class="inline">-t</code> and stop if the target starts throttling</td></tr>
+</tbody></table></div></div>
+
+<!-- ADD YOUR REAL RESULTS HERE, THEN REMOVE THE COMMENT MARKERS.
+     Use only what your own terminal output and screenshots show.
+
+<div class="section-block"><h2>📸 Results From My Run</h2>
+<p>Target: (HTB module target, no IP or flags)</p>
+<table><thead><tr><th>Technique</th><th>Command used</th><th>Result</th></tr></thead><tbody>
+<tr><td>Directory discovery</td><td><code class="inline">ffuf ...</code></td><td>What was found, for example the path and status code</td></tr>
+<tr><td>Vhost fuzzing</td><td><code class="inline">ffuf ...</code></td><td>Which hosts were identified and the size filter that separated them</td></tr>
+<tr><td>Parameter fuzzing</td><td><code class="inline">ffuf ...</code></td><td>Which parameter changed the response, and how</td></tr>
+</tbody></table></div>
+-->
+
+<div class="section-block"><h2>📚 Concepts I Took Away</h2><ul><li><strong>A fuzzer result is a lead, not a finding.</strong> Every hit still needs manual verification in a browser or proxy.</li><li><strong>Filters are only as good as the baseline.</strong> Measure what "not found" looks like before filtering it out.</li><li><strong>The Host header replaces DNS.</strong> When a lab or engagement gives only an IP, fuzzing the <code class="inline">Host</code> header finds vhosts without any name resolution. Add confirmed names to <code class="inline">/etc/hosts</code> to browse them.</li><li><strong>Wordlist choice shapes the result.</strong> Small lists are fast but miss things, and large lists are slow and noisy, so start small and widen with a reason.</li><li><strong>Speed has a cost.</strong> Threads are a trade-off against rate limiting and detection, so tune them to the target.</li></ul></div>
+
+<div class="section-block"><h2>🛡️ Defensive Takeaways</h2><ul><li>Delete backup and leftover files (<code class="inline">.bak</code>, <code class="inline">.old</code>, archives) from web roots before deployment.</li><li>Keep staging, admin and internal vhosts off the public IP, or restrict them by network or authentication.</li><li>Alert on bursts of 404 responses from a single source, since directory fuzzing is loud in access logs.</li><li>Rate limit unauthenticated requests so large wordlist runs are slowed or blocked.</li></ul></div>
+
+<div class="verdict"><p><strong>Outcome:</strong> Completed the ffuf module as CyberShujaa Assignment 2 and documented a repeatable enumeration workflow: baseline, targeted fuzz, filter, verify, document. It covers directories, extensions, recursion, virtual hosts, subdomains and GET and POST parameters.</p></div><div class="back"><a class="btn" href="index.html">← Back to Web Security</a></div></div></section></main>
 <footer><div class="wrap">Daniel Wanjama, Nairobi, Kenya</div></footer>
 <script src="../../assets/js/main.js"></script></body></html>
