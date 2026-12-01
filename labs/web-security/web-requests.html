@@ -1,10 +1,64 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Web requests | Daniel Wanjama</title><meta name="description" content="How HTTP requests and responses work, and how to inspect them.">
-<meta property="og:title" content="Web requests | Daniel Wanjama"><meta property="og:description" content="How HTTP requests and responses work, and how to inspect them."><meta property="og:type" content="website">
+<title>Web Requests | Daniel Wanjama</title><meta name="description" content="How the web works at the protocol level: HTTP and HTTPS, headers, methods and status codes, inspected with cURL and browser DevTools. The foundation for testing web applications.">
+<meta property="og:title" content="Web Requests | Daniel Wanjama"><meta property="og:description" content="How the web works at the protocol level: HTTP and HTTPS, headers, methods and status codes, inspected with cURL and browser DevTools. The foundation for testing web applications."><meta property="og:type" content="website">
 <link rel="stylesheet" href="../../assets/css/style.css"></head><body>
 <header><div class="wrap"><nav aria-label="Main"><a class="brand" href="../../index.html">Daniel Wanjama</a>
 <ul><li><a href="../../labs/" aria-current=page>Labs</a></li><li><a href="../../cloud/">Cloud</a></li><li><a href="../../automation/">Automation</a></li><li><a href="../../writeups/">Write-ups</a></li><li><a href="../../resume/">Resume</a></li><li><button class="btn" id="theme" type="button" aria-label="Toggle light or dark theme">Theme</button></li></ul></nav></div></header>
-<main><section><div class="wrap"><p class="crumbs"><a href="../index.html">Labs</a> / <a href="index.html">Web security</a></p><h1>Web requests</h1><p class="lede">How HTTP requests and responses work, and how to inspect them.</p><dl class="meta"><dt>Area</dt><dd><a href="index.html">Web security</a></dd><dt>Status</dt><dd>Draft</dd></dl><h2 style="margin-top:28px">Goal</h2><div class="card todo"><span class="tag">To add</span><p>What you set out to learn or investigate.</p></div><h2 style="margin-top:28px">Tools</h2><div class="card todo"><span class="tag">To add</span><p>Tools and commands you used.</p></div><h2 style="margin-top:28px">What I did</h2><div class="card todo"><span class="tag">To add</span><p>The steps you took, in your own words.</p></div><h2 style="margin-top:28px">Key findings</h2><div class="card todo"><span class="tag">To add</span><p>What you found, without flags or answers.</p></div><h2 style="margin-top:28px">What I learned</h2><div class="card todo"><span class="tag">To add</span><p>Two or three sentences.</p></div><h2 style="margin-top:28px">Evidence</h2><div class="card todo"><span class="tag">To add</span><p>Screenshots saved in assets/img, with captions.</p></div></div></section></main>
+<main><section class="lab"><div class="wrap"><p class="crumbs"><a href="../index.html">Labs</a> / <a href="index.html">Web Security</a> / Web Requests</p><h1>Web Requests</h1><p class="lead">How the web works at the protocol level: HTTP and HTTPS, headers, methods and status codes, inspected with cURL and browser DevTools. The foundation for testing web applications.</p><div class="lab-meta"><span class="badge accent">Web Security</span><span class="badge">HTTP / HTTPS</span><span class="badge">cURL</span><span class="badge">Browser DevTools</span><span class="badge">Security Headers</span><span class="badge">Hack The Box Academy</span><span class="badge">CyberShujaa Assignment</span></div>
+
+<div class="section-block"><h2>🎯 The Objective</h2><p>Almost every web vulnerability depends on how a request is built, sent, authenticated and answered. This module is about seeing that exchange clearly instead of leaving it to the browser, so that later testing starts from what is actually on the wire.</p><ul><li>Understand the request and response model between a browser and a web server.</li><li>Read headers, methods and status codes and know what each one reveals.</li><li>Send, inspect and script requests with <code class="inline">cURL</code>, and compare them with what the browser's Network tab shows.</li></ul><p style="margin-top:.75rem"><strong>Platform:</strong> <code class="inline">Hack The Box Academy</code> · <strong>Tooling:</strong> <code class="inline">cURL + browser DevTools</code></p></div>
+
+<div class="section-block"><h2>🔍 My Workflow</h2><p>For any page I wanted to understand, I worked from the browser down to the raw request.</p><ul><li><strong>Watch:</strong> open DevTools, load the page and read the Network tab to see every request it makes.</li><li><strong>Reproduce:</strong> send the same request with <code class="inline">curl -v</code> and confirm I see the same response.</li><li><strong>Read the answer:</strong> check the status code first, then the headers, then the body.</li><li><strong>Change one thing:</strong> alter the method, a header or the credentials and watch how the server reacts.</li></ul><p><strong>Golden rule:</strong> The browser hides most of the conversation. If I cannot reproduce a request in <code class="inline">cURL</code>, I do not yet understand it.</p></div>
+
+<div class="section-block"><h2>🌐 HTTP vs HTTPS</h2><div style="overflow-x:auto"><table><thead><tr><th>Protocol</th><th>What travels</th><th>Why it matters</th></tr></thead><tbody>
+<tr><td>HTTP</td><td>Everything in plain text</td><td>Anyone on the path can read or alter it, which makes man-in-the-middle attacks possible</td></tr>
+<tr><td>HTTPS</td><td>The same data encrypted with TLS</td><td>Gives confidentiality and integrity, and certificates let the browser check who it is talking to</td></tr>
+</tbody></table></div></div>
+
+<div class="section-block"><h2>📨 Headers, Methods and Status Codes</h2>
+<p><strong>Headers</strong> carry metadata such as <code class="inline">Host</code>, <code class="inline">User-Agent</code>, <code class="inline">Cookie</code>, <code class="inline">Server</code> and <code class="inline">Content-Type</code>. They fall into general, entity, request, response and security groups. Security headers such as <code class="inline">Content-Security-Policy</code> and <code class="inline">Strict-Transport-Security</code> defend against attacks like XSS and protocol downgrades.</p>
+<div style="overflow-x:auto"><table><thead><tr><th>Method</th><th>Purpose</th><th>What it tells a tester</th></tr></thead><tbody>
+<tr><td><code class="inline">GET</code></td><td>Retrieve a resource</td><td>The baseline request for any page</td></tr>
+<tr><td><code class="inline">POST</code></td><td>Send or upload data</td><td>Forms and logins, where input handling is tested</td></tr>
+<tr><td><code class="inline">HEAD</code></td><td>Headers only, no body</td><td>A quick way to check headers and response size</td></tr>
+<tr><td><code class="inline">PUT</code> / <code class="inline">DELETE</code></td><td>Modify or remove a resource</td><td>Common in APIs and worth checking for missing access control</td></tr>
+<tr><td><code class="inline">OPTIONS</code></td><td>List the methods a server allows</td><td>Shows which methods are worth trying</td></tr>
+</tbody></table></div>
+<div style="overflow-x:auto;margin-top:.75rem"><table><thead><tr><th>Range</th><th>Meaning</th><th>Examples</th></tr></thead><tbody>
+<tr><td>2xx</td><td>Success</td><td>200 OK</td></tr>
+<tr><td>3xx</td><td>Redirect</td><td>301 Moved Permanently, 302 Found</td></tr>
+<tr><td>4xx</td><td>Client error</td><td>403 Forbidden, 404 Not Found</td></tr>
+<tr><td>5xx</td><td>Server error</td><td>500 Internal Server Error</td></tr>
+</tbody></table></div></div>
+
+<div class="section-block"><h2>🧪 cURL Commands Practised</h2><div style="overflow-x:auto"><table><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code class="inline">curl TARGET</code></td><td>Basic request</td></tr>
+<tr><td><code class="inline">curl -O TARGET/index.html</code></td><td>Download a file with its own name</td></tr>
+<tr><td><code class="inline">curl -s -O TARGET/index.html</code></td><td>The same download, silent</td></tr>
+<tr><td><code class="inline">curl -i URL</code></td><td>Show response headers with the body</td></tr>
+<tr><td><code class="inline">curl -I URL</code></td><td>Send a HEAD request and show headers only</td></tr>
+<tr><td><code class="inline">curl -v URL</code></td><td>Verbose: show the full request and response</td></tr>
+<tr><td><code class="inline">curl -L URL</code></td><td>Follow redirects automatically</td></tr>
+<tr><td><code class="inline">curl -u user:password URL</code></td><td>Send basic authentication</td></tr>
+<tr><td><code class="inline">curl -A "Mozilla/5.0" URL</code></td><td>Set a custom User-Agent</td></tr>
+<tr><td><code class="inline">curl -k https://TARGET</code></td><td>Ignore an invalid certificate, for lab use only</td></tr>
+</tbody></table></div></div>
+
+<div class="section-block"><h2>🛠️ Troubleshooting</h2><ul><li><strong>DNS fails:</strong> add the name to <code class="inline">/etc/hosts</code> so it resolves manually.</li><li><strong>Something is not working:</strong> add <code class="inline">-v</code> to trace the connection and see where it stops.</li><li><strong>Response looks empty:</strong> it may be a redirect, so add <code class="inline">-L</code>.</li><li><strong>Certificate error:</strong> <code class="inline">-k</code> gets past it in a lab, but it disables validation, so I do not use it in real environments.</li></ul></div>
+
+<!-- ADD YOUR SCREENSHOTS HERE, THEN REMOVE THE COMMENT MARKERS.
+     Save images in assets/img/ and blur any tokens, cookies and IP addresses.
+
+<div class="section-block"><h2>📸 Evidence</h2>
+<figure><img src="../../assets/img/web-requests-curl-verbose.png" alt="curl -v output showing request and response headers"><figcaption>curl -v showing the request line, headers and status code.</figcaption></figure>
+</div>
+-->
+
+<div class="section-block"><h2>📚 Concepts I Took Away</h2><ul><li><strong>Every interaction is request and response.</strong> The browser is one client among many, and <code class="inline">cURL</code> is a client I control completely.</li><li><strong>The status code is the first clue.</strong> A 403 and a 404 say very different things about whether something exists.</li><li><strong>Headers leak and protect.</strong> They can expose server versions and cookies, and they can also switch on defences like CSP and HSTS.</li><li><strong>Allowed methods are part of the attack surface.</strong> <code class="inline">OPTIONS</code> and careful testing show what the server accepts beyond <code class="inline">GET</code> and <code class="inline">POST</code>.</li></ul></div>
+
+<div class="section-block"><h2>🛡️ Defensive Takeaways</h2><ul><li>Serve everything over HTTPS and send <code class="inline">Strict-Transport-Security</code> so browsers refuse to downgrade.</li><li>Set <code class="inline">Content-Security-Policy</code> to limit what a page can load and run.</li><li>Do not expose server versions or internal details in response headers.</li><li>Allow only the HTTP methods an endpoint needs.</li></ul></div>
+
+<div class="verdict"><p><strong>Outcome:</strong> Completed the Web Requests module and documented how HTTP and HTTPS, headers, methods and status codes fit together, with a set of <code class="inline">cURL</code> commands for sending and inspecting requests. This is the groundwork for the fuzzing and injection labs that follow.</p></div><div class="back"><a class="btn" href="index.html">← Back to Web Security</a></div></div></section></main>
 <footer><div class="wrap">Daniel Wanjama, Nairobi, Kenya</div></footer>
 <script src="../../assets/js/main.js"></script></body></html>
