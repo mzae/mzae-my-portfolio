@@ -1,10 +1,61 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Introduction to log analysis | Daniel Wanjama</title><meta name="description" content="Reading and analysing logs to spot suspicious activity.">
-<meta property="og:title" content="Introduction to log analysis | Daniel Wanjama"><meta property="og:description" content="Reading and analysing logs to spot suspicious activity."><meta property="og:type" content="website">
+<title>Intro to Log Analysis | Daniel Wanjama</title><meta name="description" content="Turning raw web server logs into answers with grep, awk, sort and uniq, decoding obfuscated data with CyberChef, spotting encoded path traversal, and an introduction to Sigma and YARA rules.">
+<meta property="og:title" content="Intro to Log Analysis | Daniel Wanjama"><meta property="og:description" content="Turning raw web server logs into answers with grep, awk, sort and uniq, decoding obfuscated data with CyberChef, spotting encoded path traversal, and an introduction to Sigma and YARA rules."><meta property="og:type" content="website">
 <link rel="stylesheet" href="../../assets/css/style.css"></head><body>
 <header><div class="wrap"><nav aria-label="Main"><a class="brand" href="../../index.html">Daniel Wanjama</a>
 <ul><li><a href="../../labs/" aria-current=page>Labs</a></li><li><a href="../../cloud/">Cloud</a></li><li><a href="../../automation/">Automation</a></li><li><a href="../../writeups/">Write-ups</a></li><li><a href="../../resume/">Resume</a></li><li><button class="btn" id="theme" type="button" aria-label="Toggle light or dark theme">Theme</button></li></ul></nav></div></header>
-<main><section><div class="wrap"><p class="crumbs"><a href="../index.html">Labs</a> / <a href="index.html">SOC and SIEM</a></p><h1>Introduction to log analysis</h1><p class="lede">Reading and analysing logs to spot suspicious activity.</p><dl class="meta"><dt>Area</dt><dd><a href="index.html">SOC and SIEM</a></dd><dt>Platform</dt><dd>TryHackMe</dd><dt>Room</dt><dd><a href="https://tryhackme.com/room/introtologanalysis">tryhackme.com/room/introtologanalysis</a></dd><dt>Status</dt><dd>Draft</dd></dl><h2 style="margin-top:28px">Goal</h2><div class="card todo"><span class="tag">To add</span><p>What you set out to learn or investigate.</p></div><h2 style="margin-top:28px">Tools</h2><div class="card todo"><span class="tag">To add</span><p>Tools and commands you used.</p></div><h2 style="margin-top:28px">What I did</h2><div class="card todo"><span class="tag">To add</span><p>The steps you took, in your own words.</p></div><h2 style="margin-top:28px">Key findings</h2><div class="card todo"><span class="tag">To add</span><p>What you found, without flags or answers.</p></div><h2 style="margin-top:28px">What I learned</h2><div class="card todo"><span class="tag">To add</span><p>Two or three sentences.</p></div><h2 style="margin-top:28px">Evidence</h2><div class="card todo"><span class="tag">To add</span><p>Screenshots saved in assets/img, with captions.</p></div></div></section></main>
+<main><section class="lab"><div class="wrap"><p class="crumbs"><a href="../index.html">Labs</a> / <a href="index.html">SOC and SIEM</a> / Log Analysis</p><h1>Intro to Log Analysis</h1><p class="lead">Turning raw web server logs into answers with grep, awk, sort and uniq, decoding obfuscated data with CyberChef, spotting encoded path traversal, and an introduction to Sigma and YARA rules.</p><div class="lab-meta"><span class="badge accent">SOC and SIEM</span><span class="badge">Log Analysis</span><span class="badge">grep / awk</span><span class="badge">Regex</span><span class="badge">CyberChef</span><span class="badge">Sigma</span><span class="badge">YARA</span><span class="badge">TryHackMe</span><span class="badge">CyberShujaa Assignment</span></div>
+
+<div class="section-block"><h2>🎯 The Objective</h2><p>Every system keeps a record of what happens on it, and during an incident those records are often the only evidence. Log analysis is the skill of turning thousands of lines of that record into a clear answer: who did what, when, and whether it was an attack. This lab covers the theory of investigating with logs and the practical command-line skills to do it.</p><ul><li>Understand what a log entry contains and the main types of log.</li><li>Build timelines and search logs for indicators of compromise.</li><li>Answer questions about a log file with command-line tools and regular expressions.</li><li>Decode obfuscated data, and capture a finding as a detection rule.</li></ul><p style="margin-top:.75rem"><strong>Platform:</strong> <a href="https://tryhackme.com/room/introtologanalysis">TryHackMe, "Intro to Log Analysis"</a> · <strong>Tooling:</strong> <code class="inline">grep, awk, cut, sort, uniq, CyberChef, Sigma, YARA</code></p></div>
+
+<div class="section-block"><h2>🔍 My Workflow</h2><p>With any log file I worked the same way, from understanding it to acting on it.</p><ul><li><strong>Know the source:</strong> identify which log it is and where it lives, because the layout and the questions you can ask depend on it.</li><li><strong>Pull out the fields:</strong> split each line into the parts that matter, such as source IP, requested URL and status code.</li><li><strong>Count and sort:</strong> totals and rankings expose outliers like the busiest IP or an unusual URL.</li><li><strong>Pivot:</strong> take one suspicious value and search for everything else connected to it.</li><li><strong>Decode:</strong> attackers encode their input, so decode it before judging it.</li><li><strong>Capture the pattern:</strong> turn a confirmed finding into a rule so it is caught next time.</li></ul><p><strong>Golden rule:</strong> A log line is a claim about what happened, not proof. Confirm a finding with a second angle before calling it an attack.</p></div>
+
+<div class="section-block"><h2>📄 Reading a Log Line</h2><p>A log entry is a time-ordered record with a timestamp, a source, a severity and a message. The common types are application, audit, security, server, system, network, database and web server logs. A web server access log line looks like this:</p>
+<pre><code>203.0.113.7 - - [25/Aug/2023:00:05:36 +0000] "GET /admin HTTP/1.1" 200 8260 "-" "Mozilla/5.0 ..."</code></pre>
+<div style="overflow-x:auto"><table><thead><tr><th>Field</th><th>In the example</th><th>What it tells me</th></tr></thead><tbody>
+<tr><td>Source IP</td><td><code class="inline">203.0.113.7</code></td><td>Who made the request</td></tr>
+<tr><td>Timestamp</td><td><code class="inline">[25/Aug/2023:00:05:36 +0000]</code></td><td>When it happened, which is what timelines are built on</td></tr>
+<tr><td>Request</td><td><code class="inline">"GET /admin HTTP/1.1"</code></td><td>The method and the path that was asked for</td></tr>
+<tr><td>Status code</td><td><code class="inline">200</code></td><td>Whether the server accepted the request</td></tr>
+<tr><td>Size</td><td><code class="inline">8260</code></td><td>Bytes returned, useful for spotting unusual responses</td></tr>
+<tr><td>User agent</td><td><code class="inline">"Mozilla/5.0 ..."</code></td><td>The client software, which tools and scanners often give away</td></tr>
+</tbody></table></div></div>
+
+<div class="section-block"><h2>🧰 Investigation Concepts</h2><div style="overflow-x:auto"><table><thead><tr><th>Concept</th><th>What it is</th><th>Why it matters</th></tr></thead><tbody>
+<tr><td>Timeline</td><td>Events from logs put in chronological order</td><td>Shows the sequence of an attack from first contact to impact</td></tr>
+<tr><td>Super timeline</td><td>One consolidated timeline built from many sources, for example with Plaso and log2timeline</td><td>Lets an analyst see activity across systems in one view</td></tr>
+<tr><td>Threat intelligence</td><td>Searching logs for known indicators of compromise, such as file hashes</td><td>Connects what is in your logs to what is known to be malicious</td></tr>
+<tr><td>Automated analysis</td><td>A tool processes the logs and returns output</td><td>Fast and consistent across large volumes</td></tr>
+<tr><td>Manual analysis</td><td>The analyst searches the files directly</td><td>Flexible, and finds what the tool was not built to look for</td></tr>
+</tbody></table></div></div>
+
+<div class="section-block"><h2>🧪 Command-Line Toolkit</h2><p>The questions I learned to answer, and the one-liners that answer them, against an Apache access log.</p>
+<div style="overflow-x:auto"><table><thead><tr><th>Question</th><th>Command</th></tr></thead><tbody>
+<tr><td>Which unique URLs were requested?</td><td><code class="inline">cut -d ' ' -f 7 apache.log | sort | uniq</code></td></tr>
+<tr><td>How many requests succeeded?</td><td><code class="inline">awk '$9 == 200' apache.log | wc -l</code></td></tr>
+<tr><td>Which IP is the busiest?</td><td><code class="inline">cut -d ' ' -f 1 apache.log | sort | uniq -c | sort -nr | head -1</code></td></tr>
+<tr><td>When did one IP reach one page?</td><td><code class="inline">grep -E 'IP_ADDRESS.*"/login\.php' apache.log</code></td></tr>
+<tr><td>Which requests fall in a range of IDs?</td><td><code class="inline">grep -E 'post=2[2-6]' apache-ex2.log</code></td></tr>
+</tbody></table></div>
+<p style="margin-top:.75rem">Each one is a small pipeline: <code class="inline">cut</code> or <code class="inline">awk</code> picks the field, <code class="inline">sort</code> groups equal values, <code class="inline">uniq -c</code> counts them, and <code class="inline">sort -nr | head</code> ranks them. Regular expressions handle patterns that a fixed string cannot, and Logstash's <code class="inline">grok</code> is the parsing plugin that builds on the same idea.</p></div>
+
+<div class="section-block"><h2>🚩 Spotting an Attack: Encoded Path Traversal</h2><p>The room's detection exercise used an Nginx access log at <code class="inline">/var/log/nginx/access.log</code>. A request in it carried an encoded path:</p>
+<pre><code>%2E%2E/%2E%2E/proc/self/environ</code></pre>
+<p>Decoded, <code class="inline">%2E%2E</code> is <code class="inline">..</code>, so the request reads <code class="inline">../../proc/self/environ</code>. That is a path traversal attempt: the attacker climbs out of the web directory to read a file the application should never serve. The encoding exists to slip past simple filters, which is why a search for a plain <code class="inline">../</code> would have missed it.</p></div>
+
+<div class="section-block"><h2>🧩 Decoding and Detection</h2><ul><li><strong>CyberChef:</strong> a browser tool that chains operations to decode data. I used it to decode Base64 strings and to extract IP addresses and MAC addresses from messy text.</li><li><strong>Sigma:</strong> a generic rule format, written in YAML, for describing a detection in a way any SIEM can translate. Each rule starts with a <code class="inline">title</code>.</li><li><strong>YARA:</strong> a rule language for matching patterns in files or text, where each rule begins with the keyword <code class="inline">rule</code>.</li></ul></div>
+
+<!-- ADD YOUR OWN SCREENSHOTS HERE, THEN REMOVE THE COMMENT MARKERS.
+     Save images in assets/img/. Blur flags, answers and any real IP addresses.
+
+<div class="section-block"><h2>📸 Evidence</h2>
+<figure><img src="../../assets/img/log-analysis-pipeline.png" alt="Command pipeline ranking source IPs"><figcaption>Ranking source IPs with cut, sort and uniq.</figcaption></figure>
+</div>
+-->
+
+<div class="section-block"><h2>📚 Concepts I Took Away</h2><ul><li><strong>Counting finds what reading cannot.</strong> In a file of thousands of lines, a ranked count shows the outlier in seconds.</li><li><strong>Know the field positions.</strong> Every one-liner depends on which column holds the IP, the URL or the status code.</li><li><strong>Decode before you judge.</strong> Encoded input can hide an attack, or hide a harmless value that only looks suspicious.</li><li><strong>Manual and automated analysis complement each other.</strong> Tools give speed and consistency, and manual searching finds what they were not told to look for.</li><li><strong>A rule makes a finding permanent.</strong> Sigma and YARA turn one analyst's discovery into detection for everyone.</li></ul></div>
+
+<div class="verdict"><p><strong>Outcome:</strong> Completed the Intro to Log Analysis room and documented how to read a log line, build timelines, answer questions with command-line pipelines and regular expressions, recognise an encoded path traversal attempt, decode data with CyberChef, and describe detections with Sigma and YARA.</p></div><div class="back"><a class="btn" href="index.html">← Back to SOC and SIEM</a></div></div></section></main>
 <footer><div class="wrap">Daniel Wanjama, Nairobi, Kenya</div></footer>
 <script src="../../assets/js/main.js"></script></body></html>
